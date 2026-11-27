@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initLegalBot();
   initCalendlyModal();
   initClickableCards();
+  initKeynoteFilters();
   initCaseVideoEmbeds();
   initContactFormPrefill();
   initContactForm();
@@ -18,12 +19,42 @@ document.addEventListener('DOMContentLoaded', () => {
   // === DEFERRED: non-critical enhancements, run in idle time after paint ===
   const defer = window.requestIdleCallback || ((fn) => setTimeout(fn, 100));
   defer(() => {
-    initHeroBinaryCanvas();
+    initHeroGradientFlow();
     initScrollReveal();
     initMagneticButtons();
     initInteractiveCursor();
   });
 });
+
+/* ==========================================================================
+   KEYNOTE & SESSION AUDIENCE FILTER
+   ========================================================================== */
+function initKeynoteFilters() {
+  const filterBar = document.querySelector('.keynote-filter-bar');
+  if (!filterBar) return;
+
+  const buttons = Array.from(filterBar.querySelectorAll('.keynote-filter-btn'));
+  const cards = Array.from(document.querySelectorAll('.keynote-card[data-category]'));
+  if (!buttons.length || !cards.length) return;
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const selected = btn.getAttribute('data-filter') || 'all';
+
+      buttons.forEach((b) => {
+        const isActive = b === btn;
+        b.classList.toggle('active', isActive);
+        b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+
+      cards.forEach((card) => {
+        const category = card.getAttribute('data-category');
+        const show = selected === 'all' || category === selected;
+        card.hidden = !show;
+      });
+    });
+  });
+}
 
 /* ==========================================================================
    1. STATUTORY LEGAL DISCLAIMER MODAL CONTROLLER
@@ -998,189 +1029,86 @@ function initContactForm() {
    9. HERO BINARY 01 REVEAL CANVAS (HOVER ONLY)
    Ultra lightweight, zero idle CPU, reveals pure 01 code in soft light grey
    ========================================================================== */
-function initHeroBinaryCanvas() {
+/* ==========================================================================
+   INTERACTIVE HERO GRADIENT FLOW
+   Silky-smooth pointer-following radial gradient & subtle orb parallax
+   ========================================================================== */
+function initHeroGradientFlow() {
   const hero = document.getElementById('hero');
-  const canvas = document.getElementById('heroBinaryCanvas');
-  if (!hero || !canvas) return;
+  const ambientGlow = document.getElementById('heroAmbientGlow');
+  const interactiveGlow = document.getElementById('heroInteractiveGlow');
+  if (!hero || !ambientGlow || !interactiveGlow) return;
 
-  const ctx = canvas.getContext('2d', { alpha: true });
-  if (!ctx) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  let width = 0;
-  let height = 0;
-  let dpr = 1;
-  const cellSize = 22; // Clean monospace matrix grid
-  let cols = 0;
-  let rows = 0;
-  let grid = null;
-
-  // Cursor tracking
-  let mouseX = -9999;
-  let mouseY = -9999;
+  let targetX = 50;
+  let targetY = 45;
+  let currentX = 50;
+  let currentY = 45;
+  let targetShiftX = 0;
+  let targetShiftY = 0;
+  let currentShiftX = 0;
+  let currentShiftY = 0;
   let isHovered = false;
   let animId = null;
-  let currentAlpha = 0;
-  const revealRadius = 160;
 
-  function resize() {
-    const rect = hero.getBoundingClientRect();
-    width = rect.width;
-    height = rect.height;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function step() {
+    currentX += (targetX - currentX) * 0.08;
+    currentY += (targetY - currentY) * 0.08;
+    currentShiftX += (targetShiftX - currentShiftX) * 0.06;
+    currentShiftY += (targetShiftY - currentShiftY) * 0.06;
 
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
+    interactiveGlow.style.setProperty('--hero-mx', `${currentX.toFixed(2)}%`);
+    interactiveGlow.style.setProperty('--hero-my', `${currentY.toFixed(2)}%`);
+    ambientGlow.style.transform = `translate3d(${currentShiftX.toFixed(1)}px, ${currentShiftY.toFixed(1)}px, 0)`;
 
-    cols = Math.ceil(width / cellSize) + 1;
-    rows = Math.ceil(height / cellSize) + 1;
+    const settled =
+      !isHovered &&
+      Math.abs(targetX - currentX) < 0.05 &&
+      Math.abs(targetY - currentY) < 0.05 &&
+      Math.abs(currentShiftX) < 0.1 &&
+      Math.abs(currentShiftY) < 0.1;
 
-    grid = new Uint8Array(cols * rows);
-    for (let i = 0; i < grid.length; i++) {
-      grid[i] = Math.random() > 0.5 ? 1 : 0;
-    }
-
-    if (!isHovered && currentAlpha <= 0.001) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    } else {
-      draw();
-    }
-  }
-
-  const ambientGlow = document.getElementById('heroAmbientGlow');
-
-  function onPointerMove(e) {
-    const rect = hero.getBoundingClientRect();
-    mouseX = e.clientX - rect.left;
-    mouseY = e.clientY - rect.top;
-    isHovered = true;
-    if (ambientGlow && width > 0 && height > 0) {
-      const nx = ((mouseX / width) - 0.5) * 28;
-      const ny = ((mouseY / height) - 0.5) * 18;
-      ambientGlow.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
-    }
-    startLoop();
-  }
-
-  function onPointerEnter(e) {
-    const rect = hero.getBoundingClientRect();
-    mouseX = e.clientX - rect.left;
-    mouseY = e.clientY - rect.top;
-    isHovered = true;
-    startLoop();
-  }
-
-  function onPointerLeave() {
-    isHovered = false;
-    if (ambientGlow) {
+    if (settled) {
       ambientGlow.style.transform = 'translate3d(0, 0, 0)';
-    }
-  }
-
-  function startLoop() {
-    if (!animId) {
-      animId = requestAnimationFrame(render);
-    }
-  }
-
-  let frameCount = 0;
-  function render() {
-    frameCount++;
-    // Subtle bit flip so memory feels alive
-    if (frameCount % 5 === 0 && grid && grid.length > 0) {
-      const idx = Math.floor(Math.random() * grid.length);
-      grid[idx] = grid[idx] ? 0 : 1;
-    }
-
-    // Smooth fade interpolation
-    const targetAlpha = isHovered ? 1 : 0;
-    currentAlpha += (targetAlpha - currentAlpha) * 0.14;
-
-    draw();
-
-    // Sleep when faded out to preserve 100% CPU
-    if (!isHovered && currentAlpha < 0.005) {
-      currentAlpha = 0;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
       animId = null;
       return;
     }
 
-    animId = requestAnimationFrame(render);
+    animId = requestAnimationFrame(step);
   }
 
-  function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (currentAlpha <= 0.001 || !grid) return;
-
-    ctx.save();
-    ctx.scale(dpr, dpr);
-
-    ctx.font = '500 12px "SF Mono", "Fira Code", "Courier New", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    const r2 = revealRadius * revealRadius;
-
-    // Process only cells within the cursor bounding box
-    const minCol = Math.max(0, Math.floor((mouseX - revealRadius) / cellSize));
-    const maxCol = Math.min(cols - 1, Math.ceil((mouseX + revealRadius) / cellSize));
-    const minRow = Math.max(0, Math.floor((mouseY - revealRadius) / cellSize));
-    const maxRow = Math.min(rows - 1, Math.ceil((mouseY + revealRadius) / cellSize));
-
-    for (let r = minRow; r <= maxRow; r++) {
-      const cy = r * cellSize + cellSize / 2;
-      const dy = cy - mouseY;
-      const dy2 = dy * dy;
-
-      for (let c = minCol; c <= maxCol; c++) {
-        const cx = c * cellSize + cellSize / 2;
-        const dx = cx - mouseX;
-        const distSq = dx * dx + dy2;
-
-        if (distSq < r2) {
-          const dist = Math.sqrt(distSq);
-          const factor = 1 - dist / revealRadius;
-          // Ultra-subtle ink-grey digits on #FBFAF8 warm base
-          const alpha = factor * factor * 0.16 * currentAlpha;
-
-          if (alpha > 0.008) {
-            const char = grid[r * cols + c] ? '1' : '0';
-            ctx.fillStyle = `rgba(17, 24, 39, ${alpha.toFixed(3)})`;
-            ctx.fillText(char, cx, cy);
-          }
-        }
-      }
+  function startLoop() {
+    if (!animId) {
+      animId = requestAnimationFrame(step);
     }
-
-    ctx.restore();
   }
 
-  window.addEventListener('resize', resize, { passive: true });
-  hero.addEventListener('pointermove', onPointerMove, { passive: true });
-  hero.addEventListener('pointerenter', onPointerEnter, { passive: true });
-  hero.addEventListener('pointerleave', onPointerLeave, { passive: true });
+  hero.addEventListener('pointermove', (e) => {
+    const rect = hero.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) {
-          isHovered = false;
-          currentAlpha = 0;
-          if (animId) {
-            cancelAnimationFrame(animId);
-            animId = null;
-          }
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-      });
-    },
-    { threshold: 0 }
-  );
-  observer.observe(hero);
+    const px = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const py = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
 
-  resize();
+    targetX = px;
+    targetY = py;
+    targetShiftX = ((px / 100) - 0.5) * 28;
+    targetShiftY = ((py / 100) - 0.5) * 18;
+    isHovered = true;
+    interactiveGlow.style.setProperty('--hero-glow-opacity', '1');
+    startLoop();
+  }, { passive: true });
+
+  hero.addEventListener('pointerleave', () => {
+    isHovered = false;
+    targetX = 50;
+    targetY = 45;
+    targetShiftX = 0;
+    targetShiftY = 0;
+    interactiveGlow.style.setProperty('--hero-glow-opacity', '0');
+    startLoop();
+  }, { passive: true });
 }
 
 /* ==========================================================================

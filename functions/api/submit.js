@@ -14,7 +14,11 @@ function escapeHtml(str) {
 }
 
 function isValidEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  return email.length <= 160 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function sanitizeHeaderValue(str) {
+  return String(str).replace(/[\r\n]+/g, " ").trim();
 }
 
 function isAllowedOrigin(origin) {
@@ -99,7 +103,7 @@ export async function onRequestPost(context) {
     });
   }
 
-  // --- Required field validation ---
+  // --- Required field validation & length caps ---
   if (!name.trim() || !email.trim() || !message.trim()) {
     return new Response(
       JSON.stringify({ error: "Name, email, and message are required." }),
@@ -107,7 +111,20 @@ export async function onRequestPost(context) {
     );
   }
 
-  if (!isValidEmail(email)) {
+  if (
+    name.trim().length > 120 ||
+    company.trim().length > 160 ||
+    phone.trim().length > 40 ||
+    practiceArea.trim().length > 120 ||
+    message.trim().length > 4000
+  ) {
+    return new Response(
+      JSON.stringify({ error: "One or more fields exceed the maximum allowed length." }),
+      { status: 400, headers: corsHeaders }
+    );
+  }
+
+  if (!isValidEmail(email.trim())) {
     return new Response(JSON.stringify({ error: "Invalid email address." }), {
       status: 400,
       headers: corsHeaders,
@@ -252,10 +269,13 @@ export async function onRequestPost(context) {
     if (!env || !env.RESEND_API_KEY) {
       console.error("Missing RESEND_API_KEY environment variable in Cloudflare Worker settings");
       return new Response(
-        JSON.stringify({ error: "Server configuration: RESEND_API_KEY is missing in Cloudflare Worker environment variables." }),
+        JSON.stringify({ error: "Inquiry service is temporarily unavailable. Please reach us via WhatsApp or email." }),
         { status: 500, headers: corsHeaders }
       );
     }
+
+    const cleanSubjectName = sanitizeHeaderValue(name);
+    const cleanSubjectCompany = sanitizeHeaderValue(company);
 
     // Email 1: notify the firm, reply-to the submitter
     const notifyRes = await fetch("https://api.resend.com/emails", {
@@ -267,8 +287,8 @@ export async function onRequestPost(context) {
       body: JSON.stringify({
         from: SEND_FROM,
         to: [FIRM_EMAIL],
-        reply_to: email.trim(),
-        subject: `New Legal Inquiry: ${name.trim()}${company.trim() ? ` — ${company.trim()}` : ""}`,
+        reply_to: sanitizeHeaderValue(email),
+        subject: `New Legal Inquiry: ${cleanSubjectName}${cleanSubjectCompany ? ` — ${cleanSubjectCompany}` : ""}`,
         html: notifyHtml,
       }),
     });
@@ -282,7 +302,7 @@ export async function onRequestPost(context) {
       },
       body: JSON.stringify({
         from: SEND_FROM,
-        to: [email.trim()],
+        to: [sanitizeHeaderValue(email)],
         reply_to: FIRM_EMAIL,
         subject: "We've received your inquiry — StartupIndia.Law",
         html: confirmHtml,
@@ -294,7 +314,7 @@ export async function onRequestPost(context) {
       const confirmErr = !confirmRes.ok ? await confirmRes.text() : "";
       console.error("Resend API error:", { notifyErr, confirmErr });
       return new Response(
-        JSON.stringify({ error: `Resend API error: ${notifyErr || confirmErr}` }),
+        JSON.stringify({ error: "Unable to deliver inquiry right now. Please try again or message us on WhatsApp." }),
         { status: 500, headers: corsHeaders }
       );
     }

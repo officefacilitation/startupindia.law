@@ -91,8 +91,10 @@
         ],
         "founder": {
           "@type": "Person",
+          "@id": "https://startupindia.law/#person",
           "name": "Aashish (Aash) Gupta",
-          "alternateName": ["Adv. Ashish Gupta", "Aash Gupta"],
+          "url": "https://startupindia.law/about.html",
+          "alternateName": ["Adv. Ashish Gupta", "Aashish Gupta", "Aash Gupta"],
           "jobTitle": "Director & Chief Legal Counsel | Former Director, IP Investment & Advisory Arm of Pendrell Corporation (NASDAQ: PCO)",
           "alumniOf": ["University of California, Berkeley School of Law"],
           "description": "Techno-legal counsel and investment advisor with nearly two decades across technology, law, and venture finance. Former Director, IP Investment & Advisory Arm of Pendrell Corporation (NASDAQ: PCO) in Silicon Valley.",
@@ -175,16 +177,16 @@
   <main id="app">
     <!-- 1. HERO SECTION -->
     <section class="hero-editorial" id="hero">
-      <!-- Ambient Fluid Aurora Background (Layered Blur Gradients + Architectural Grid) -->
+      <!-- Ambient Fluid Aurora Background -->
       <div class="hero-ambient-wrapper" id="heroAmbientGlow" aria-hidden="true">
         <div class="hero-grid-mesh"></div>
         <div class="hero-aurora-orb hero-orb-navy"></div>
         <div class="hero-aurora-orb hero-orb-amber"></div>
         <div class="hero-aurora-orb hero-orb-cyan"></div>
         <div class="hero-aurora-orb hero-orb-iris"></div>
+        <div class="hero-interactive-glow" id="heroInteractiveGlow"></div>
         <div class="hero-ambient-spotlight"></div>
       </div>
-      <canvas id="heroBinaryCanvas" class="hero-binary-canvas" aria-hidden="true"></canvas>
       <div class="hero-container">
         <div class="hero-content-center">
           <div class="hero-kicker-label" aria-label="Practice Focus">
@@ -216,6 +218,24 @@
               </svg>
               <span>Chat on WhatsApp</span>
             </a>
+          </div>
+
+          <!-- Trusted Institutional Forums Strip -->
+          <div class="hero-trust-strip" aria-label="Institutional Forums and Programs">
+            <span class="hero-trust-label">INVITED COUNSEL &amp; SPEAKER AT</span>
+            <div class="hero-trust-logos">
+              <span>U.S. Consulate Mumbai</span>
+              <span class="hero-trust-dot" aria-hidden="true">&bull;</span>
+              <span>UC Berkeley Law</span>
+              <span class="hero-trust-dot" aria-hidden="true">&bull;</span>
+              <span>Boeing BUILD</span>
+              <span class="hero-trust-dot" aria-hidden="true">&bull;</span>
+              <span>Intel AI</span>
+              <span class="hero-trust-dot" aria-hidden="true">&bull;</span>
+              <span>CII</span>
+              <span class="hero-trust-dot" aria-hidden="true">&bull;</span>
+              <span>SINE, IIT Bombay</span>
+            </div>
           </div>
         </div>
       </div>
@@ -773,6 +793,43 @@
             </div>
           </div>
 
+        </div>
+      </div>
+    </section>
+
+    <!-- DISCOVERY CALL CLARITY BAND -->
+    <section class="discovery-brief-band" aria-labelledby="discoveryCallHeading">
+      <div class="cases-container">
+        <div class="discovery-brief-card">
+          <div class="discovery-brief-head">
+            <div>
+              <span class="discovery-kicker">20-MIN DISCOVERY CALL</span>
+              <h2 class="discovery-title" id="discoveryCallHeading">What Happens When You Book a Call</h2>
+            </div>
+            <button type="button" class="btn-pill-primary" onclick="window.openCalendlyModal()">
+              <span>Schedule 20-Min Call</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+          <div class="discovery-steps-grid">
+            <div class="discovery-step">
+              <span class="discovery-step-num">01</span>
+              <h3 class="discovery-step-title">Confidential Scope Check</h3>
+              <p class="discovery-step-desc">Review your entity structure, fundraising stage, or IP assets under statutory legal privilege.</p>
+            </div>
+            <div class="discovery-step">
+              <span class="discovery-step-num">02</span>
+              <h3 class="discovery-step-title">Techno-Legal Risk Map</h3>
+              <p class="discovery-step-desc">Identify immediate patentability, term sheet, or cross-border compliance gaps before diligence.</p>
+            </div>
+            <div class="discovery-step">
+              <span class="discovery-step-num">03</span>
+              <h3 class="discovery-step-title">Clear Engagement Roadmap</h3>
+              <p class="discovery-step-desc">Walk away with concrete next steps and a transparent scope—no open-ended billing surprises.</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
